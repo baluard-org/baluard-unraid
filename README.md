@@ -1,0 +1,103 @@
+# baluard-unraid
+
+Scheduled backups of [Baluard](https://baluard.app) vaults, packaged as a single Unraid-friendly Docker container. The box clones each vault from its git remote, snapshots it on a schedule, and keeps the last N backups per vault on the Unraid share of your choice.
+
+No daemon on your PC, no browser tab left open: backups run even when every device is offline, because the vault lives in a git repo and the backup box pulls from the remote directly.
+
+## How it works
+
+One container, three moving parts: the baluard CLI (pinned from the official GitHub release at build time), the baluard daemon it talks to, and a cron scheduler. You configure each vault by dropping one `.env` file into a folder. That is the whole setup.
+
+Each vault drop-in chooses:
+
+- the git clone URL of the vault
+- the backup format: `zip` (default), `bldbak` (encrypted export), or `json` (plaintext export)
+- how many backups to keep (default 5, or all)
+- an optional per-vault schedule override (`daily`, `weekly`, `monthly`)
+
+The container-level schedule is `daily` (03:00), `weekly` (Sundays 03:00), `monthly` (1st 03:00), or any custom cron expression.
+
+## Backup formats
+
+| Format | What lands on the share | Master password needed | Restore |
+| --- | --- | --- | --- |
+| `zip` (default) | Zip of the vault folder, including git history | No | Unzip, then open the folder with Baluard (`baluard open <folder>`) |
+| `bldbak` | Baluard's encrypted export, restorable into any Baluard vault | Yes | `baluard import baluard-encrypted <file>` with the backup passphrase |
+| `json` | Plaintext export of all entries | Yes | `baluard import baluard <file>` |
+
+The vault's content is already encrypted at rest, which is why `zip` mode never needs a master password and is safe to keep on the share. `json` mode writes readable secrets to the share; use it only if you understand and accept that.
+
+Notes: `zip` works for both git-URL vaults and folder-sync vaults; folder-sync vaults support `zip` only. `bldbak` and `json` need the vault's master password in the drop-in, and the first run against a fresh clone also needs the 24-word recovery phrase once (the box enrolls as a device with `VAULT_RECOVERY_PHRASE`, then only the master password is used).
+
+## Quick start
+
+1. Copy the template XML into Unraid: `template/baluard-unraid.xml` to `/boot/config/plugins/dockerMan/templates-user/` (call it `my-baluard-unraid.xml`), then install from the Apps tab (or add the container manually with the image `ghcr.io/baluard-org/baluard-unraid:latest`).
+2. Map `/config` to `/mnt/user/appdata/baluard-unraid` and `/backups` to the share where backups should land.
+3. Give the container read access to your vault repos: create a fine-grained GitHub token with `Contents: read` on the vault repos (GitLab/Codeberg PATs work the same way) and set it as `Git Token` in the template.
+4. Copy `config/vaults.d.example/family.example.env` to `/mnt/user/appdata/baluard-unraid/vaults.d/family.env`, set `VAULT_URL`, and adjust the options you need. Repeat for every vault.
+5. Set `Run On Start` to `true` once, start the container, and watch the logs (`docker logs baluard-unraid`). You should see one backup per vault land in `/backups/<slug>/`. Turn `Run On Start` back off.
+
+The container needs no published ports. It is pure cron + CLI.
+
+## Vault drop-in reference
+
+Every `*.env` file in `/config/vaults.d/` is one vault. Options (full annotated example in `config/vaults.d.example/`):
+
+| Variable | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `VAULT_URL` | yes | | Git clone URL: `https://...` or `git@...` |
+| `VAULT_FOLDER` | no | | Folder-sync vault: local folder with a bare `<slug>.git` repo (zip format only) |
+| `VAULT_SLUG` | no | repo name | Backup folder name on the share (the daemon slug always derives from the repo name) |
+| `VAULT_FORMAT` | no | `zip` | `zip`, `bldbak`, or `json` |
+| `VAULT_PASSWORD` | for `bldbak`/`json` | | Master password of the vault |
+| `VAULT_RECOVERY_PHRASE` | no | | 24-word recovery phrase; one-time device enrollment when backing up a fresh clone with `bldbak`/`json` |
+| `VAULT_BACKUP_PASSPHRASE` | no | container-level | Passphrase for this vault's `.bldbak` files |
+| `VAULT_RETENTION` | no | `BALUARD_RETENTION` | Backups to keep; `0` = keep all |
+| `VAULT_SCHEDULE` | no | container-level | `daily`, `weekly`, or `monthly` |
+| `VAULT_GIT_TOKEN` | no | `BALUARD_GIT_TOKEN` | Per-vault https token (e.g. vaults on different providers) |
+| `VAULT_SSH_KEY` | no | | Path to an SSH key inside the container, e.g. `/config/ssh/id_ed25519` |
+
+Drop-ins are re-read on every run: add, edit, or remove a file and the next scheduled run follows. No restart needed. New per-vault schedules do need a container restart, because the cron lines are generated at startup.
+
+## Container variables
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BALUARD_SCHEDULE` | `daily` | `daily`, `weekly`, `monthly`, or `custom` |
+| `BALUARD_CRON` | | Cron expression, used when the schedule is `custom` |
+| `BALUARD_RETENTION` | `5` | Backups kept per vault when the drop-in does not override |
+| `BALUARD_GIT_TOKEN` | | Container-wide https token for vault clones |
+| `BALUARD_BACKUP_PASSPHRASE` | | Container-wide `.bldbak` passphrase |
+| `BALUARD_AUTO_UPDATE` | `true` | Update the baluard CLI in place before each run (GitHub releases). The image tag is the version floor. |
+| `BALUARD_RUN_ON_START` | `false` | Run a full pass at container start |
+| `BALUARD_WEBHOOK_URL` | | POSTs `{vault, status, time}` JSON here when a vault fails (Discord, Slack, ntfy, ...) |
+| `PUID` / `PGID` | `99` / `100` | Unraid `nobody:users`; backups are written as this user |
+| `TZ` | `Etc/UTC` | Schedule times and backup filenames |
+
+## Schedules
+
+Preset times: `daily` 03:00, `weekly` Sunday 03:00, `monthly` 1st 03:00, in the container's `TZ`. With `BALUARD_SCHEDULE=custom`, set `BALUARD_CRON` to any cron expression. A vault that sets `VAULT_SCHEDULE` runs on its own cadence; vaults without one follow the container schedule. Retention runs after every backup and only deletes files this tool created (`<slug>-<timestamp>.<ext>` inside the vault's own subfolder).
+
+## Logs and health
+
+Logs go to `docker logs` and to `/config/logs/`. The container health check pings the baluard daemon. A failing vault does not stop the others; the run exits non-zero and fires the failure webhook if configured.
+
+## Security notes
+
+- The default `zip` mode never stores your master password anywhere; the container can restore nothing and read no entries, it only archives encrypted bytes. This is the recommended mode.
+- `bldbak`/`json` modes need the master password in the drop-in file. Keep `vaults.d` out of any sync you do not control and keep file permissions tight (`600`).
+- The image verifies the baluard CLI download against the official release `SHA256SUMS` at build time.
+- Backups on an Unraid share are only as private as your LAN and share ACLs. For off-site protection, the vault's git remote is already the primary copy; these snapshots are the second copy. Add a third (cloud or cold storage) if the data matters.
+
+## Development
+
+```
+just check   # shellcheck + xmllint
+just build   # local amd64 image (pins baluard.version)
+```
+
+Release flow: bump `baluard.version` if the CLI moved, dispatch the `release` workflow with the new release version, tag the commit to match. See `AGENTS.md` for repo rules.
+
+## License
+
+GPL-3.0, like Baluard. See [LICENSE](LICENSE).

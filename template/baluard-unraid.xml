@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<Container version="2">
+    <Name>baluard-unraid</Name>
+    <Repository>ghcr.io/baluard-org/baluard-unraid:1.0.0</Repository>
+    <Registry>https://github.com/baluard-org/baluard-unraid/pkgs/container/baluard-unraid</Registry>
+    <Network>bridge</Network>
+    <Privileged>false</Privileged>
+    <Support>https://github.com/baluard-org/baluard-unraid/issues</Support>
+    <Project>https://github.com/baluard-org/baluard-unraid</Project>
+    <Overview>Scheduled backups of Baluard vaults to an Unraid share. Headless box with the baluard CLI built in: clones each vault from its git remote, snapshots it on a schedule (daily, weekly, monthly, or a custom cron), and keeps the last N backups per vault. Three formats per vault: zip of the vault folder (encrypted content, no master password needed), passphrase-encrypted .bldbak export, or plaintext JSON. Configure vaults by dropping one .env file per vault into vaults.d.</Overview>
+    <Category>Backup: Tools</Category>
+    <WebUI/>
+    <TemplateURL/>
+    <Icon>https://raw.githubusercontent.com/baluard-org/baluard-unraid/main/assets/icon.png</Icon>
+    <Requires>A Baluard vault synced to a git remote (GitHub, GitLab, Codeberg) and a read token or SSH key the container can clone with. Add vaults by dropping .env files into the vaults.d folder of the appdata directory BEFORE or AFTER first start; each run picks up what it finds. zip mode (the default) never asks for a master password. bldbak/json modes read the vault master password from the vault drop-in.</Requires>
+
+    <!-- Paths -->
+    <Config Name="Appdata" Target="/config" Default="/mnt/user/appdata/baluard-unraid" Mode="rw" Description="Container config: vaults.d drop-ins, vault clones, logs, ssh keys. Put on the cache pool. Covered by Appdata Backup." Type="Path" Display="always" Required="true" Mask="false"/>
+    <Config Name="Backups" Target="/backups" Default="/mnt/user/backups" Mode="rw" Description="Backup destination. Point this at the Unraid share where you want vault backups stored. One subfolder per vault." Type="Path" Display="always" Required="true" Mask="false"/>
+
+    <!-- Schedule -->
+    <Config Name="Schedule" Target="BALUARD_SCHEDULE" Default="daily|weekly|monthly|custom" Mode="" Description="When backups run: daily (03:00), weekly (Sundays 03:00), monthly (1st 03:00), or custom (set BALUARD_CRON below). Vaults can override this individually with VAULT_SCHEDULE." Type="Variable" Display="always" Required="false" Mask="false">daily</Config>
+    <Config Name="Custom Cron" Target="BALUARD_CRON" Default="" Mode="" Description="Cron expression used when Schedule is custom, e.g. 0 4 * * 1-5 (weekdays 04:00). Ignored otherwise." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+    <Config Name="Retention" Target="BALUARD_RETENTION" Default="5" Mode="" Description="Keep the newest N backups per vault (default 5). 0 keeps everything. Vaults can override with VAULT_RETENTION." Type="Variable" Display="always" Required="false" Mask="false">5</Config>
+
+    <!-- Vault access -->
+    <Config Name="Git Token" Target="BALUARD_GIT_TOKEN" Default="" Mode="" Description="Read token for https clone URLs (GitHub fine-grained PAT with Contents:read on the vault repos is enough). One token for all vaults; per-vault override with VAULT_GIT_TOKEN in the drop-in." Type="Variable" Display="always" Required="false" Mask="true"/>
+    <Config Name="Backup Passphrase" Target="BALUARD_BACKUP_PASSPHRASE" Default="" Mode="" Description="Passphrase for .bldbak encrypted exports, used by any vault whose VAULT_FORMAT=bldbak and that has no VAULT_BACKUP_PASSPHRASE. Not needed for the default zip mode." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+
+    <!-- Behavior -->
+    <Config Name="Auto Update" Target="BALUARD_AUTO_UPDATE" Default="true|false" Mode="" Description="Check for a newer baluard CLI before each run and update in place (GitHub releases). The image tag is the version floor." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+    <Config Name="Run On Start" Target="BALUARD_RUN_ON_START" Default="false|true" Mode="" Description="Run a full backup pass immediately when the container starts. Handy to test a new vaults.d drop-in." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+    <Config Name="Failure Webhook" Target="BALUARD_WEBHOOK_URL" Default="" Mode="" Description="POSTs {vault, status, time} JSON here when a vault backup fails (Discord/Slack-compatible webhook, ntfy, anything that accepts JSON)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+    <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User id the backups are written as (Unraid default: 99 = nobody)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+    <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group id the backups are written as (Unraid default: 100 = users)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+    <Config Name="Timezone" Target="TZ" Default="Etc/UTC" Mode="" Description="Timezone for schedule times and backup filenames, e.g. America/Santiago or Europe/Madrid." Type="Variable" Display="always" Required="false" Mask="false">Etc/UTC</Config>
+</Container>

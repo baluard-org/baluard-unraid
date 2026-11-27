@@ -1,0 +1,10 @@
+.git/
+.codegraph/
+.pi/
+assets/
+template/
+config/
+docs/
+*.md
+Justfile
+LICENSE

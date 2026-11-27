@@ -1,0 +1,60 @@
+name: release
+
+# Builds the amd64 image and pushes it to ghcr.io/baluard-org/baluard-unraid.
+# Manual execution only (workflow_dispatch), matching the unraid-agentmemory
+# release flow: cut a release by dispatching with the version input, then tag.
+#
+# Two version concepts:
+#   - release version: the workflow input. Drives the image tags. This repo's
+#     own semver.
+#   - bundled baluard version: read from baluard.version. Which upstream CLI
+#     release is baked in. The Dockerfile ARG default must match the file;
+#     the workflow passes the file's value as the build arg so the file is
+#     the single source at build time.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to tag the image with, e.g. 1.0.0"
+        required: true
+        default: "0.0.0-manual"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bundled baluard version (from file)
+        id: bv
+        run: echo "version=$(tr -d '[:space:]' < baluard.version)" >> "$GITHUB_OUTPUT"
+
+      - name: Image name
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: |
+            BALUARD_VERSION=${{ steps.bv.outputs.version }}
+          push: true
+          tags: |
+            ${{ steps.img.outputs.name }}:${{ inputs.version }}
+            ${{ steps.img.outputs.name }}:${{ inputs.version }}-bl${{ steps.bv.outputs.version }}
+            ${{ steps.img.outputs.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
