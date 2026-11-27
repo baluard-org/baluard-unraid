@@ -6,7 +6,7 @@ check:
     bash -n entrypoint.sh
     bash -n scripts/backup.sh
     shellcheck entrypoint.sh scripts/backup.sh
-    xmllint --noout template/baluard-unraid.xml templates/baluard-unraid.xml ca_profile.xml
+    xmllint --noout templates/baluard-unraid.xml ca_profile.xml
 
 # Build dev image locally (amd64, uses baluard.version as the pin).
 # --format docker keeps HEALTHCHECK; podman's OCI default drops it.

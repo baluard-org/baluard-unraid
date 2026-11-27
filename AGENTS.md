@@ -9,8 +9,7 @@ Docker box that backs up Baluard vaults on a schedule to an Unraid share. Image 
 - `entrypoint.sh` — appuser setup, daemon supervision, cron generation from `BALUARD_SCHEDULE` + per-vault `VAULT_SCHEDULE` overrides
 - `scripts/backup.sh` — the job: clone-or-pull, snapshot (`zip` | `bldbak` | `json`), retention, failure webhook
 - `config/vaults.d.example/` — annotated per-vault drop-in example
-- `template/baluard-unraid.xml` — manual-install template for `templates-user/` on the flash drive. Repository pinned to the current release; MUST be bumped each release
-- `templates/baluard-unraid.xml` — Community Applications store template (`:latest`, raw-URL self-reference). Repository tag stays fixed; do NOT bump per release
+- `templates/baluard-unraid.xml` — the one Unraid template (official Community Applications starter schema, `:latest`). Used both for the CA listing and for manual installs: users copy it to `templates-user/` on the flash drive to install from the Add Container dropdown. Repository tag stays fixed; do NOT bump per release
 - `ca_profile.xml` — CA repository profile (required at repo root by the official starter schema)
 - `.github/workflows/release.yml` — manual dispatch only, pushes to ghcr.io with tags `:<version>`, `:<version>-bl<baluard>`, `:latest`
 
@@ -39,12 +38,11 @@ Test changes end-to-end in a throwaway container with a scratch vault; NEVER poi
 ## Release flow
 
 1. If the upstream CLI moved: bump `baluard.version` AND the Dockerfile `ARG` default in the same commit, run `just check && just build`
-2. Update `template/baluard-unraid.xml` `Repository` tag to the new release version
-3. Add a CHANGELOG entry
-4. Dispatch the `release` workflow with the new release version (manual only, no tag triggers)
-5. Tag the release commit to match the version
+2. Add a CHANGELOG entry
+3. Dispatch the `release` workflow with the new release version (manual only, no tag triggers)
+4. Tag the release commit to match the version
 
-Only `template/` (manual install) carries the pinned tag; the CA store template in `templates/` always points at `:latest` and needs no release edit.
+The Unraid template always points at `:latest`; no release edit needed.
 
 ## Community Applications listing (planned)
 

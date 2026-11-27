@@ -2,7 +2,6 @@
 .codegraph/
 .pi/
 assets/
-template/
 templates/
 ca_profile.xml
 config/
