@@ -370,6 +370,7 @@ umask 077
 mkdir -p "$BACKUP_ROOT"
 # One pass at a time: cron lines and run-on-start could overlap; a second
 # caller exits cleanly instead of racing the update or the git mirrors.
+mkdir -p "$BALUARD_DATA_DIR/run"
 exec 9>"$BALUARD_DATA_DIR/run/backup.lock"
 if ! flock -n 9; then log "another backup pass is running; skipping"; exit 0; fi
 shopt -s nullglob
