@@ -1,0 +1,13 @@
+<CommunityApplications>
+  <Profile>
+    **baluard-unraid** runs scheduled backups of [Baluard](https://baluard.app) vaults on your Unraid server. The container clones each vault from its git remote (GitHub, GitLab, Codeberg), snapshots it to an Unraid share on a schedule (daily, weekly, monthly, or any cron expression), and keeps the newest N backups per vault.
+
+    Three snapshot formats per vault: a zip of the vault folder (content stays encrypted, no master password needed), a passphrase-encrypted `.bldbak` export that restores into any Baluard vault, or plaintext JSON.
+
+    **One app in this repository:** `baluard-unraid` (see the `templates/` folder).
+
+    Configure vaults by dropping one `.env` file per vault into the `vaults.d` folder of the appdata directory. Full documentation at [docs.baluard.app](https://docs.baluard.app/vault/unraid-backup-server/).
+  </Profile>
+  <Icon>https://raw.githubusercontent.com/baluard-org/baluard-unraid/main/assets/icon.png</Icon>
+  <WebPage>https://github.com/baluard-org/baluard-unraid</WebPage>
+</CommunityApplications>

@@ -9,7 +9,9 @@ Docker box that backs up Baluard vaults on a schedule to an Unraid share. Image 
 - `entrypoint.sh` — appuser setup, daemon supervision, cron generation from `BALUARD_SCHEDULE` + per-vault `VAULT_SCHEDULE` overrides
 - `scripts/backup.sh` — the job: clone-or-pull, snapshot (`zip` | `bldbak` | `json`), retention, failure webhook
 - `config/vaults.d.example/` — annotated per-vault drop-in example
-- `template/baluard-unraid.xml` — Unraid CA template. Its `Repository` tag version MUST match the current release
+- `template/baluard-unraid.xml` — manual-install template for `templates-user/` on the flash drive. Repository pinned to the current release; MUST be bumped each release
+- `templates/baluard-unraid.xml` — Community Applications store template (`:latest`, raw-URL self-reference). Repository tag stays fixed; do NOT bump per release
+- `ca_profile.xml` — CA repository profile (required at repo root by the official starter schema)
 - `.github/workflows/release.yml` — manual dispatch only, pushes to ghcr.io with tags `:<version>`, `:<version>-bl<baluard>`, `:latest`
 
 ## Commands
@@ -41,3 +43,15 @@ Test changes end-to-end in a throwaway container with a scratch vault; NEVER poi
 3. Add a CHANGELOG entry
 4. Dispatch the `release` workflow with the new release version (manual only, no tag triggers)
 5. Tag the release commit to match the version
+
+Only `template/` (manual install) carries the pinned tag; the CA store template in `templates/` always points at `:latest` and needs no release edit.
+
+## Community Applications listing (planned)
+
+Files are staged per the official starter schema (unraid/unraid-community-apps-starter): root `ca_profile.xml` + `templates/baluard-unraid.xml`. The selfhosters template repo is deprecated for new submissions (maintainers' "intent to slow down" notice); the own-repo route is the supported path.
+
+Before submitting via CA's `/submit` Validate + Scan on an Unraid box:
+
+1. Create the baluard-org support thread on forums.unraid.net (CA requires forum support for own containers; GitHub issues do not qualify), then add it as `<Forum>` in `ca_profile.xml` and `<Support>` in `templates/baluard-unraid.xml`
+2. Optionally add `<Beta>true</Beta>` while the Baluard product is 0.9.x
+3. Decide whether to offer pinned image tags via a `<Branch>` block

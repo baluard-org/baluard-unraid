@@ -32,6 +32,8 @@ Notes: `zip` works for both git-URL vaults and folder-sync vaults; folder-sync v
 ## Quick start
 
 1. Copy the template XML into Unraid: `template/baluard-unraid.xml` to `/boot/config/plugins/dockerMan/templates-user/` (call it `my-baluard-unraid.xml`), then install from the Apps tab (or add the container manually with the image `ghcr.io/baluard-org/baluard-unraid:latest`).
+
+   A Community Applications store listing is planned (submission files are already in this repo under `templates/` and `ca_profile.xml`); once listed, installing is just Apps tab -> search "baluard" -> Install.
 2. Map `/config` to `/mnt/user/appdata/baluard-unraid` and `/backups` to the share where backups should land.
 3. Give the container read access to your vault repos: create a fine-grained GitHub token with `Contents: read` on the vault repos (GitLab/Codeberg PATs work the same way) and set it as `Git Token` in the template.
 4. Copy `config/vaults.d.example/family.example.env` to `/mnt/user/appdata/baluard-unraid/vaults.d/family.env`, set `VAULT_URL`, and adjust the options you need. Repeat for every vault.
