@@ -60,9 +60,16 @@ Every `*.env` file in `/config/vaults.d/` is one vault. Options (full annotated 
 | `VAULT_RETENTION` | no | `BALUARD_RETENTION` | Backups to keep; `0` = keep all |
 | `VAULT_SCHEDULE` | no | container-level | `daily`, `weekly`, or `monthly` |
 | `VAULT_GIT_TOKEN` | no | `BALUARD_GIT_TOKEN` | Per-vault https token (e.g. vaults on different providers) |
-| `VAULT_SSH_KEY` | no | | Path to an SSH key inside the container, e.g. `/config/ssh/id_ed25519` |
 
 Drop-ins are re-read on every run: add, edit, or remove a file and the next scheduled run follows. No restart needed. New per-vault schedules do need a container restart, because the cron lines are generated at startup.
+
+## ssh vaults
+
+For `ssh://` or `git@` clone URLs: put the private key as a passphrase-less `*.key` file in `/config/ssh/` (mapped from `/mnt/user/appdata/baluard-unraid/ssh/`) and the entrypoint loads every key into the ssh-agent the daemon uses for clones. Read-only deploy keys are the right scope. Baluard enforces strict ssh host keys and fails closed: seed `/config/.ssh/known_hosts` once with GitHub's published keys, or the clone refuses:
+
+    curl -s https://api.github.com/meta \
+      | grep -o '"ssh-[a-z0-9-]* [A-Za-z0-9+/=]*"' | tr -d '"' | sed 's/^/github.com /' \
+      > /mnt/user/appdata/baluard-unraid/.ssh/known_hosts
 
 ## Container variables
 

@@ -6,7 +6,7 @@ Docker box that backs up Baluard vaults on a schedule to an Unraid share. Image 
 
 - `Dockerfile` — debian:trixie-slim (release binaries need GLIBC 2.39; bookworm has 2.36), downloads the official baluard CLI + daemon binaries at build time, checksum-verified against the release `SHA256SUMS`
 - `baluard.version` — pinned upstream CLI release (no `v` prefix). Single version source. The Dockerfile `ARG BALUARD_VERSION` default MUST match this file
-- `entrypoint.sh` — appuser setup, daemon supervision, cron generation from `BALUARD_SCHEDULE` + per-vault `VAULT_SCHEDULE` overrides
+- `entrypoint.sh` — appuser setup, ssh-agent for the daemon (every `/config/ssh/*.key` loaded; libgit2 ssh clones do agent auth only), daemon supervision, cron generation from `BALUARD_SCHEDULE` + per-vault `VAULT_SCHEDULE` overrides
 - `scripts/backup.sh` — the job: clone-or-pull, snapshot (`zip` | `bldbak` | `json`), retention, failure webhook
 - `config/vaults.d.example/` — annotated per-vault drop-in example
 - `templates/baluard-unraid.xml` — the one Unraid template (official Community Applications starter schema, `:latest`). Used both for the CA listing and for manual installs: users copy it to `templates-user/` on the flash drive to install from the Add Container dropdown. Repository tag stays fixed; do NOT bump per release

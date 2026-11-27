@@ -13,7 +13,7 @@ ARG BALUARD_VERSION
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates curl git zip unzip cron tzdata tini gosu \
+      ca-certificates curl git openssh-client zip unzip cron tzdata tini gosu \
       libdbus-1-3 libudev1 \
  && rm -rf /var/lib/apt/lists/*
 

@@ -97,7 +97,7 @@ prune() { # $1=dir $2=slug $3=ext $4=keep
 # Only whitelisted keys are exported; unknown keys are ignored with a note.
 load_dropin() { # $1=drop-in file
   local line key val known
-  known=" VAULT_URL VAULT_FOLDER VAULT_SLUG VAULT_FORMAT VAULT_PASSWORD VAULT_RECOVERY_PHRASE VAULT_BACKUP_PASSPHRASE VAULT_RETENTION VAULT_SCHEDULE VAULT_GIT_TOKEN VAULT_SSH_KEY "
+  known=" VAULT_URL VAULT_FOLDER VAULT_SLUG VAULT_FORMAT VAULT_PASSWORD VAULT_RECOVERY_PHRASE VAULT_BACKUP_PASSPHRASE VAULT_RETENTION VAULT_SCHEDULE VAULT_GIT_TOKEN "
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue ;; esac
     case "$line" in *=*) ;; *) log "config: ignoring malformed line (no =): ${line%% *}"; continue ;; esac
@@ -116,7 +116,7 @@ load_dropin() { # $1=drop-in file
 backup_one() { # $1=drop-in file; called inside a per-vault subshell
   unset VAULT_URL VAULT_FOLDER VAULT_SLUG VAULT_FORMAT VAULT_PASSWORD \
     VAULT_RECOVERY_PHRASE VAULT_BACKUP_PASSPHRASE VAULT_RETENTION \
-    VAULT_SCHEDULE VAULT_GIT_TOKEN VAULT_SSH_KEY
+    VAULT_SCHEDULE VAULT_GIT_TOKEN
   load_dropin "$1"
 
   if [ -z "${VAULT_URL:-}" ] && [ -z "${VAULT_FOLDER:-}" ]; then
@@ -171,10 +171,8 @@ backup_one() { # $1=drop-in file; called inside a per-vault subshell
 
   # https clone auth: per-vault token wins over the container-wide one.
   if [ -n "${VAULT_GIT_TOKEN:-}" ]; then export BALUARD_GIT_TOKEN="$VAULT_GIT_TOKEN"; fi
-  # ssh clone auth: key file path visible inside the container.
-  if [ -n "${VAULT_SSH_KEY:-}" ]; then
-    export GIT_SSH_COMMAND="ssh -i $VAULT_SSH_KEY -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
-  fi
+  # ssh clone auth: keys come from the ssh-agent started by the entrypoint
+  # (libgit2 only does agent auth); drop key files into /config/ssh/*.key.
 
   if [ ! -d "$BALUARD_DATA_DIR/vaults/$daemon_slug" ]; then
     log "[$slug] first run: cloning from remote"

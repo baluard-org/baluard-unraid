@@ -54,6 +54,20 @@ if [ -z "$(ls -A "$VAULTS_DIR"/*.env 2>/dev/null)" ]; then
   log "The container stays up; backup runs will no-op until a drop-in appears."
 fi
 
+# ── ssh agent for the daemon (libgit2 ssh clones only do agent auth) ──
+SSH_AUTH_SOCK=/config/run/ssh-agent.sock
+export SSH_AUTH_SOCK
+rm -f "$SSH_AUTH_SOCK"
+gosu "$PUID:$PGID" ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null
+for key in /config/ssh/*.key; do
+  [ -e "$key" ] || continue
+  if gosu "$PUID:$PGID" ssh-add "$key" 2>/dev/null; then
+    log "ssh key loaded: $(basename "$key")"
+  else
+    log "ssh key NOT loaded (passphrase-protected?): $(basename "$key")"
+  fi
+done
+
 # ── baluard daemon, supervised, as appuser ──
 daemon_loop() {
   while true; do
