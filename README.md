@@ -19,16 +19,16 @@ The container-level schedule is `daily` (03:00), `weekly` (Sundays 03:00), `mont
 
 ## Backup formats
 
-| Format | What lands on the share | Master password needed | Restore |
-| --- | --- | --- | --- |
-| `zip` (default) | Zip of the vault folder, including git history | No | Unzip, then open the folder with Baluard (`baluard open <folder>`) |
-| `mirror` | Zip of a bare git mirror of the vault repo | No | Unzip, then `sync clone-url` the same remote and join as a device |
-| `bldbak` | Baluard's encrypted export, restorable into any Baluard vault | Yes | `baluard import baluard-encrypted <file>` with the backup passphrase |
-| `json` | Plaintext export of all entries | Yes | `baluard import baluard <file>` |
+| Format | What lands on the share | Master password needed | Vault membership needed | Restore |
+| --- | --- | --- | --- | --- |
+| `mirror` (default) | Zip of a bare git mirror of the vault repo | No | No — read-only access is enough | Unzip, then `sync clone-url` the same remote and join as a device |
+| `zip` | Zip of the CLI's working vault clone, including git history | No | Yes — the box joins as a device (first clone needs the owner's invite) | Unzip, then open the folder with Baluard (`baluard open <folder>`) |
+| `bldbak` | Baluard's encrypted export, restorable into any Baluard vault | Yes | Yes | `baluard import baluard-encrypted <file>` with the backup passphrase |
+| `json` | Plaintext export of all entries | Yes | Yes | `baluard import baluard <file>` |
 
-The vault's content is already encrypted at rest, which is why `zip` and `mirror` modes never need a master password and are safe to keep on the share. `json` mode writes readable secrets to the share; use it only if you understand and accept that.
+`mirror` is the default because it works for every vault the box can read from git, with no membership and no master password: the vault's content is already encrypted at rest, so a mirror is safe on the share. `json` mode writes readable secrets to the share; use it only if you understand and accept that. All backup files are written mode 600 (owner-only).
 
-Notes: `zip` works for both git-URL vaults and folder-sync vaults; folder-sync vaults support `zip` only. `mirror` works on any git-URL vault WITHOUT joining it: the CLI's `clone-url` enrolls this box as a vault device at clone time, and an uninvited device cannot write its enrollment, so `mirror` clones with plain git instead (read-only deploy key or token is enough). `bldbak` and `json` need the vault's master password in the drop-in, and the first run against a fresh clone also needs the 24-word recovery phrase once (the box enrolls as a device with `VAULT_RECOVERY_PHRASE`, then only the master password is used).
+Notes: `zip` and `bldbak` clone through the baluard CLI, which enrolls this box as a vault device on the first clone; an uninvited device cannot enroll, so those formats need the vault owner to invite the box (`baluard members invite` + `members stage` + `members approve-join`). `bldbak` and `json` also need the master password in the drop-in, plus the 24-word recovery phrase once for the enrollment (`VAULT_RECOVERY_PHRASE`). Folder-sync vaults (`VAULT_FOLDER`) support `zip` and `mirror`.
 
 ## Quick start
 
@@ -60,7 +60,8 @@ Every `*.env` file in `/config/vaults.d/` is one vault. Options (full annotated 
 | `VAULT_BACKUP_PASSPHRASE` | no | container-level | Passphrase for this vault's `.bldbak` files |
 | `VAULT_RETENTION` | no | `BALUARD_RETENTION` | Backups to keep; `0` = keep all |
 | `VAULT_SCHEDULE` | no | container-level | `daily`, `weekly`, or `monthly` |
-| `VAULT_GIT_TOKEN` | no | `BALUARD_GIT_TOKEN` | Per-vault https token (e.g. vaults on different providers) |
+| `VAULT_GIT_TOKEN` | no | | Per-vault https token — `mirror` format only. The CLI's clone runs in the daemon, which only sees the container-wide `BALUARD_GIT_TOKEN` |
+| `VAULT_SSH_KEY` | no | | Path to a key inside the container (under `/config/ssh/`) used ONLY by this vault's `mirror` clones, instead of the shared agent |
 
 Drop-ins are re-read on every run: add, edit, or remove a file and the next scheduled run follows. No restart needed. New per-vault schedules do need a container restart, because the cron lines are generated at startup.
 
@@ -93,7 +94,7 @@ Preset times: `daily` 03:00, `weekly` Sunday 03:00, `monthly` 1st 03:00, in the 
 
 ## Logs and health
 
-Logs go to `docker logs` and to `/config/logs/`. The container health check pings the baluard daemon. A failing vault does not stop the others; the run exits non-zero and fires the failure webhook if configured.
+Logs go to `docker logs` (scheduled cron runs stream there too) and to `/config/logs/`. The container health check pings the baluard daemon. The failure webhook sends both Slack (`text`) and Discord (`content`) fields. A failing vault does not stop the others; the run exits non-zero and fires the failure webhook if configured.
 
 ## Security notes
 

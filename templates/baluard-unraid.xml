@@ -9,11 +9,11 @@
     <Project>https://github.com/baluard-org/baluard-unraid</Project>
     <TemplateURL>https://raw.githubusercontent.com/baluard-org/baluard-unraid/main/templates/baluard-unraid.xml</TemplateURL>
     <ReadMe>https://raw.githubusercontent.com/baluard-org/baluard-unraid/main/README.md</ReadMe>
-    <Overview>Scheduled backups of Baluard vaults to an Unraid share. Headless box with the baluard CLI built in: clones each vault from its git remote, snapshots it on a schedule (daily, weekly, monthly, or a custom cron), and keeps the last N backups per vault. Three formats per vault: zip of the vault folder (encrypted content, no master password needed), passphrase-encrypted .bldbak export, or plaintext JSON. Configure vaults by dropping one .env file per vault into vaults.d.</Overview>
+    <Overview>Scheduled backups of Baluard vaults to an Unraid share. Headless box with the baluard CLI built in: mirrors each vault from its git remote, snapshots it on a schedule (daily, weekly, monthly, or a custom cron), and keeps the last N backups per vault. Four formats per vault: mirror and zip of the encrypted vault repo (no master password needed), passphrase-encrypted .bldbak export, or plaintext JSON. Configure vaults by dropping one .env file per vault into vaults.d.</Overview>
     <Category>Backup:</Category>
     <ExtraSearchTerms>baluard password manager vault backup encrypted</ExtraSearchTerms>
-    <Requires>A Baluard vault synced to a git remote (GitHub, GitLab, Codeberg) and a read token or SSH key the container can clone with. Add vaults by dropping .env files into the vaults.d folder of the appdata directory BEFORE or AFTER first start; each run picks up what it finds. zip mode (the default) never asks for a master password. bldbak/json modes read the vault master password from the vault drop-in.</Requires>
-    <Changes>1.0.0 - Initial release: pin/verify the official baluard CLI at build time, cron scheduler with daily/weekly/monthly/custom presets, per-vault drop-in config, zip/bldbak/json formats, retention, failure webhook, in-place CLI updates.</Changes>
+    <Requires>A Baluard vault synced to a git remote (GitHub, GitLab, Codeberg) and a read token or SSH key the container can clone with. Add vaults by dropping .env files into the vaults.d folder of the appdata directory BEFORE or AFTER first start; each run picks up what it finds. The default mirror mode never asks for a master password and never joins the vault. zip/bldbak/json clone through the CLI and join the box as a vault device (the owner must invite it); bldbak/json also read the master password from the drop-in.</Requires>
+    <Changes>1.0.3 - Scheduled cron runs source a generated env file and stream output to docker logs; mirror is the default format (no vault membership, no master password); hardened CLI self-update; per-vault ssh keys for mirrors; retention by filename timestamp; mode-600 backup files; one pass at a time. 1.0.0 - Initial release: pinned SHA256SUMS-verified CLI, cron scheduler, per-vault drop-ins, formats, retention, failure webhook, in-place updates.</Changes>
     <Date>2026-11-27</Date>
     <MinVer>6.1</MinVer>
     <License>GPL-3.0</License>
@@ -29,7 +29,7 @@
 
     <!-- Vault access -->
     <Config Name="Git Token" Target="BALUARD_GIT_TOKEN" Default="" Mode="" Description="Read token for https clone URLs (GitHub fine-grained PAT with Contents:read on the vault repos is enough). One token for all vaults; per-vault override with VAULT_GIT_TOKEN in the drop-in." Type="Variable" Display="always" Required="false" Mask="true"/>
-    <Config Name="Backup Passphrase" Target="BALUARD_BACKUP_PASSPHRASE" Default="" Mode="" Description="Passphrase for .bldbak encrypted exports, used by any vault whose VAULT_FORMAT=bldbak and that has no VAULT_BACKUP_PASSPHRASE. Not needed for the default zip mode." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+    <Config Name="Backup Passphrase" Target="BALUARD_BACKUP_PASSPHRASE" Default="" Mode="" Description="Passphrase for .bldbak encrypted exports, used by any vault whose VAULT_FORMAT=bldbak and that has no VAULT_BACKUP_PASSPHRASE. Not needed for the default mirror mode." Type="Variable" Display="advanced" Required="false" Mask="true"/>
 
     <!-- Behavior -->
     <Config Name="Auto Update" Target="BALUARD_AUTO_UPDATE" Default="true|false" Mode="" Description="Check for a newer baluard CLI before each run and update in place (GitHub releases). The image tag is the version floor." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>

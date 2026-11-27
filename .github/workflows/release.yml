@@ -29,6 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Reject a non-semver version input
+        run: |
+          case "${{ inputs.version }}" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::version must be semver like 1.0.3 (got: ${{ inputs.version }})"; exit 1 ;;
+          esac
       - name: Bundled baluard version (from file)
         id: bv
         run: echo "version=$(tr -d '[:space:]' < baluard.version)" >> "$GITHUB_OUTPUT"

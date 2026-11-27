@@ -8,11 +8,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Backup size in logs comes from stat, not du (shfs misreports).
 
-## [Unreleased]
+## [1.0.3] - 2026-11-27
 
 ### Fixed
 
-- Backup size in logs comes from stat, not du (shfs misreports).
+- Scheduled cron runs now work: Debian cron passes almost no environment to jobs, so every job sources a generated root-owned `/config/run/cron-env.sh` before running, and job output is streamed to docker logs instead of into unsent cron mail. Only run-on-start passes were real before this.
+- `self_update` no longer aborts the whole backup pass when GitHub is unreachable, verifies the new binary with a smoke test before swapping it in, extracts to a private temp dir, and waits for the daemon to come back after restart. A version mismatch no longer kills the root stage via a set -e misfire.
+- `VAULT_FOLDER`-only drop-ins no longer crash on an unbound `VAULT_URL`.
+- Drop-in parsing survives a last line without a trailing newline and CRLF files; a malformed line logs its line number, never its content.
+- A bad per-vault `VAULT_SCHEDULE` is skipped with a note instead of crash-looping the container; `BALUARD_CRON` is field-count validated.
+- `PUID=0` is rejected; the root-to-appuser re-exec carries a sentinel so it cannot loop.
+- Webhook payloads now include both `text` and `content` (Slack and Discord), slug/status are stripped to JSON-safe characters, and a failed notification is logged instead of silenced.
+- Mirror clones re-clone when `VAULT_URL` changes, reject credentials embedded in the URL, disable auto-gc during fetch, archive to `.partial` and rename only after the integrity check (also for CLI `zip`), and retention prunes by filename timestamp instead of mtime.
+- `/backups` is no longer recursively re-owned on start; only `/config` is.
+- Backups run one at a time (flock); overlapping schedules skip cleanly.
+- Output files are mode 600 (umask 077): json exports and archives on the share are owner-only.
+
+### Changed
+
+- `VAULT_FORMAT` default is now `mirror` for git-URL vaults. `zip` clones through the CLI and therefore joins the vault as a device (needs the owner's invite); `mirror` needs only read access and no master password. Folder-sync vaults accept `zip` and `mirror`.
+- Per-vault `VAULT_SSH_KEY` is back, for `mirror` only (plain git honors the key file; CLI clones stay agent-only).
 
 ## [1.0.2] - 2026-11-27
 
