@@ -191,7 +191,7 @@ ASKPASS
       return 1
     fi
     prune "$BACKUP_ROOT/$slug" "$slug" zip "$keep"
-    log "[$slug] done: $mout ($(du -h "$mout" | cut -f1))"
+    log "[$slug] done: $mout ($(stat -c %s "$mout" | numfmt --to=iec))"
     return 0
   fi
 
@@ -216,7 +216,7 @@ ASKPASS
       return 1
     fi
     prune "$BACKUP_ROOT/$slug" "$slug" zip "$keep"
-    log "[$slug] done: $fout ($(du -h "$fout" | cut -f1))"
+    log "[$slug] done: $fout ($(stat -c %s "$fout" | numfmt --to=iec))"
     return 0
   fi
 
@@ -273,7 +273,7 @@ ASKPASS
   fi
 
   prune "$BACKUP_ROOT/$slug" "$slug" "${out##*.}" "$keep"
-  log "[$slug] done: $out ($(du -h "$out" | cut -f1))"
+  log "[$slug] done: $out ($(stat -c %s "$out" | numfmt --to=iec))"
 }
 
 # ── main ──
