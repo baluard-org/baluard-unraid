@@ -149,7 +149,7 @@ backup_one() { # $1=drop-in file; called inside a per-vault subshell
     # history with no vault membership, no enrollment and no master
     # password. For vaults this box has not joined as a device (the CLI's
     # clone-url enrolls at clone time, which an uninvited device cannot do).
-    local mdir="$BALUARD_DATA_DIR/mirrors/$slug.git"
+    local mdir="$BALUARD_DATA_DIR/mirrors/$slug.git" ask=""
     mkdir -p "$BALUARD_DATA_DIR/mirrors" "$BACKUP_ROOT/$slug"
     local tok="${VAULT_GIT_TOKEN:-${BALUARD_GIT_TOKEN:-}}"
     case "$VAULT_URL" in
@@ -179,7 +179,7 @@ ASKPASS
     else
       git clone --mirror --quiet "$VAULT_URL" "$mdir" || { log "[$slug] FATAL: mirror clone failed (check key/token and pinned known_hosts)"; rm -f "$ask" 2>/dev/null; unset GIT_SSH_COMMAND GIT_ASKPASS tok; return 1; }
     fi
-    rm -f "$ask" 2>/dev/null
+    rm -f "$ask"
     unset GIT_SSH_COMMAND GIT_ASKPASS tok
     local mstamp mout
     mstamp="$(date '+%Y%m%d-%H%M%S')"
