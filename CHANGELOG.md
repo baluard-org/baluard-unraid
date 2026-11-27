@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-11-27
+
+### Added
+
+- `VAULT_FORMAT=mirror`: read-only git mirror backup for vaults this box has not joined. The CLI's `clone-url` enrolls the box as a vault device at clone time, and an uninvited device cannot write its enrollment (Baluard's peer-trust policy: join via `members invite` / `stage` / `approve-join`), so `zip` on a foreign vault fails. `mirror` clones with plain git instead: a read-only deploy key or token is enough, no membership, no master password, full history on the share. Restore by cloning the same remote and joining as a device.
+
 ## [1.0.1] - 2026-11-27
 
 ### Fixed

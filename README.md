@@ -22,12 +22,13 @@ The container-level schedule is `daily` (03:00), `weekly` (Sundays 03:00), `mont
 | Format | What lands on the share | Master password needed | Restore |
 | --- | --- | --- | --- |
 | `zip` (default) | Zip of the vault folder, including git history | No | Unzip, then open the folder with Baluard (`baluard open <folder>`) |
+| `mirror` | Zip of a bare git mirror of the vault repo | No | Unzip, then `sync clone-url` the same remote and join as a device |
 | `bldbak` | Baluard's encrypted export, restorable into any Baluard vault | Yes | `baluard import baluard-encrypted <file>` with the backup passphrase |
 | `json` | Plaintext export of all entries | Yes | `baluard import baluard <file>` |
 
-The vault's content is already encrypted at rest, which is why `zip` mode never needs a master password and is safe to keep on the share. `json` mode writes readable secrets to the share; use it only if you understand and accept that.
+The vault's content is already encrypted at rest, which is why `zip` and `mirror` modes never need a master password and are safe to keep on the share. `json` mode writes readable secrets to the share; use it only if you understand and accept that.
 
-Notes: `zip` works for both git-URL vaults and folder-sync vaults; folder-sync vaults support `zip` only. `bldbak` and `json` need the vault's master password in the drop-in, and the first run against a fresh clone also needs the 24-word recovery phrase once (the box enrolls as a device with `VAULT_RECOVERY_PHRASE`, then only the master password is used).
+Notes: `zip` works for both git-URL vaults and folder-sync vaults; folder-sync vaults support `zip` only. `mirror` works on any git-URL vault WITHOUT joining it: the CLI's `clone-url` enrolls this box as a vault device at clone time, and an uninvited device cannot write its enrollment, so `mirror` clones with plain git instead (read-only deploy key or token is enough). `bldbak` and `json` need the vault's master password in the drop-in, and the first run against a fresh clone also needs the 24-word recovery phrase once (the box enrolls as a device with `VAULT_RECOVERY_PHRASE`, then only the master password is used).
 
 ## Quick start
 

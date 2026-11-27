@@ -7,7 +7,7 @@ Docker box that backs up Baluard vaults on a schedule to an Unraid share. Image 
 - `Dockerfile` — debian:trixie-slim (release binaries need GLIBC 2.39; bookworm has 2.36), downloads the official baluard CLI + daemon binaries at build time, checksum-verified against the release `SHA256SUMS`
 - `baluard.version` — pinned upstream CLI release (no `v` prefix). Single version source. The Dockerfile `ARG BALUARD_VERSION` default MUST match this file
 - `entrypoint.sh` — appuser setup, ssh-agent for the daemon (every `/config/ssh/*.key` loaded; libgit2 ssh clones do agent auth only), daemon supervision, cron generation from `BALUARD_SCHEDULE` + per-vault `VAULT_SCHEDULE` overrides
-- `scripts/backup.sh` — the job: clone-or-pull, snapshot (`zip` | `bldbak` | `json`), retention, failure webhook
+- `scripts/backup.sh` — the job: clone-or-pull (`zip`/`bldbak`/`json` via the CLI; `mirror` via plain git, never joins the vault), snapshot, retention, failure webhook
 - `config/vaults.d.example/` — annotated per-vault drop-in example
 - `templates/baluard-unraid.xml` — the one Unraid template (official Community Applications starter schema, `:latest`). Used both for the CA listing and for manual installs: users copy it to `templates-user/` on the flash drive to install from the Add Container dropdown. Repository tag stays fixed; do NOT bump per release
 - `ca_profile.xml` — CA repository profile (required at repo root by the official starter schema)
@@ -32,7 +32,8 @@ Test changes end-to-end in a throwaway container with a scratch vault; NEVER poi
 
 - Never log or echo `VAULT_PASSWORD`, `BALUARD_BACKUP_PASSPHRASE`, tokens, or any secret; passwords are unset immediately after use
 - Retention deletion is anchored: only files matching `<slug>-<YYYYmmdd>-<HHMMSS>.<ext>` inside the vault's own backup subfolder, created by this tool. Never delete by broader patterns
-- The `zip` code path must stay master-password-free: it only archives encrypted vault bytes
+- The `zip` and `mirror` code paths must stay master-password-free and membership-free: they only archive encrypted vault bytes from git. Never route them through the CLI's clone-url (which enrolls a device)
+- The ssh trust model stays fail-closed: no StrictHostKeyChecking=accept-new anywhere; hosts must come from the pinned `/config/.ssh/known_hosts`
 - Secrets enter the container only via env vars and `/config/vaults.d/*.env` (user-owned); nothing secret is committed to this repo
 
 ## Release flow

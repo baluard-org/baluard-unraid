@@ -144,6 +144,57 @@ backup_one() { # $1=drop-in file; called inside a per-vault subshell
   local format="${VAULT_FORMAT:-zip}"
   local keep="${VAULT_RETENTION:-$BALUARD_RETENTION}"
 
+  if [ "$format" = "mirror" ]; then
+    # Read-only git mirror of the vault repo: encrypted content plus full
+    # history with no vault membership, no enrollment and no master
+    # password. For vaults this box has not joined as a device (the CLI's
+    # clone-url enrolls at clone time, which an uninvited device cannot do).
+    local mdir="$BALUARD_DATA_DIR/mirrors/$slug.git"
+    mkdir -p "$BALUARD_DATA_DIR/mirrors" "$BACKUP_ROOT/$slug"
+    local tok="${VAULT_GIT_TOKEN:-${BALUARD_GIT_TOKEN:-}}"
+    case "$VAULT_URL" in
+      ssh://*|git@*)
+        export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=yes"
+        ;;
+      https://*)
+        if [ -z "$tok" ]; then
+          log "[$slug] FATAL: https mirror needs VAULT_GIT_TOKEN (or BALUARD_GIT_TOKEN)"
+          return 1
+        fi
+        local ask="$BALUARD_DATA_DIR/mirrors/.askpass.$$"
+        cat > "$ask" <<'ASKPASS'
+#!/bin/sh
+case "$1" in *User*) echo x-access-token;; *) printf '%s' "$GIT_ASKPASS_TOKEN";; esac
+ASKPASS
+        chmod 700 "$ask"
+        export GIT_ASKPASS="$ask" GIT_ASKPASS_TOKEN="$tok"
+        ;;
+      *)
+        log "[$slug] FATAL: mirror needs an https:// or ssh:// VAULT_URL (got: $VAULT_URL)"
+        return 1
+        ;;
+    esac
+    if [ -d "$mdir" ]; then
+      git --git-dir "$mdir" fetch --all --prune >/dev/null 2>&1 || { log "[$slug] FATAL: mirror fetch failed"; rm -f "$ask" 2>/dev/null; unset GIT_SSH_COMMAND GIT_ASKPASS tok; return 1; }
+    else
+      git clone --mirror --quiet "$VAULT_URL" "$mdir" || { log "[$slug] FATAL: mirror clone failed (check key/token and pinned known_hosts)"; rm -f "$ask" 2>/dev/null; unset GIT_SSH_COMMAND GIT_ASKPASS tok; return 1; }
+    fi
+    rm -f "$ask" 2>/dev/null
+    unset GIT_SSH_COMMAND GIT_ASKPASS tok
+    local mstamp mout
+    mstamp="$(date '+%Y%m%d-%H%M%S')"
+    mout="$BACKUP_ROOT/$slug/$slug-$mstamp.zip"
+    (cd "$mdir" && zip -qr "$mout" .) || { log "[$slug] FATAL: zip failed"; return 1; }
+    unzip -tqq "$mout" >/dev/null || { log "[$slug] FATAL: zip integrity check failed"; return 1; }
+    if [ ! -s "$mout" ]; then
+      log "[$slug] FATAL: backup produced no output"
+      return 1
+    fi
+    prune "$BACKUP_ROOT/$slug" "$slug" zip "$keep"
+    log "[$slug] done: $mout ($(du -h "$mout" | cut -f1))"
+    return 0
+  fi
+
   if [ -n "${VAULT_FOLDER:-}" ]; then
     # Folder-sync vaults: the bare repo in the folder IS the vault. The
     # released CLI refuses file:// remotes by design, so there is no clone
@@ -211,7 +262,7 @@ backup_one() { # $1=drop-in file; called inside a per-vault subshell
       unset VAULT_PASSWORD VAULT_RECOVERY_PHRASE
       ;;
     *)
-      log "[$slug] FATAL: VAULT_FORMAT must be zip, bldbak, or json (got: $format)"
+      log "[$slug] FATAL: VAULT_FORMAT must be zip, mirror, bldbak, or json (got: $format)"
       return 1
       ;;
   esac
