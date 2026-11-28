@@ -9,6 +9,14 @@ ARG BALUARD_VERSION=0.9.5
 # trixie, not bookworm: the release binaries need GLIBC 2.39 (bookworm has 2.36).
 FROM debian:trixie-slim
 
+# OCI labels: Unraid's CA update check reads the version; source grounds the
+# ghcr package page.
+ARG BALUARD_VERSION
+LABEL org.opencontainers.image.title="baluard-unraid" \
+      org.opencontainers.image.description="Scheduled Baluard vault backups for Unraid" \
+      org.opencontainers.image.licenses="GPL-3.0" \
+      org.opencontainers.image.source="https://github.com/baluard-org/baluard-unraid"
+
 ARG BALUARD_VERSION
 
 RUN apt-get update \

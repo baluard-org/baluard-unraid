@@ -35,6 +35,8 @@ jobs:
             [0-9]*.[0-9]*.[0-9]*) ;;
             *) echo "::error::version must be semver like 1.0.3 (got: ${{ inputs.version }})"; exit 1 ;;
           esac
+      - name: Timestamp for OCI labels
+        run: echo "iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - name: Bundled baluard version (from file)
         id: bv
         run: echo "version=$(tr -d '[:space:]' < baluard.version)" >> "$GITHUB_OUTPUT"
@@ -57,6 +59,10 @@ jobs:
           platforms: linux/amd64
           build-args: |
             BALUARD_VERSION=${{ steps.bv.outputs.version }}
+          labels: |
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.date.outputs.iso }}
           push: true
           tags: |
             ${{ steps.img.outputs.name }}:${{ inputs.version }}

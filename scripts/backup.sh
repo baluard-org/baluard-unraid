@@ -146,7 +146,7 @@ load_dropin() { # $1=drop-in file
   # and Notepad edits do that). \r is stripped for CRLF drop-ins.
   while IFS= read -r line || [ -n "$line" ]; do
     lineno=$((lineno + 1))
-    line="${line%\r}"
+    line="${line%$'\r'}"
     case "$line" in ''|'#'*) continue ;; esac
     case "$line" in *=*) ;; *) log "config: ignoring malformed line $lineno (no =)"; continue ;; esac
     key="${line%%=*}"

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Drop-in values ending in "r" were silently truncated by the CRLF strip (`VAULT_FORMAT=mirror` became `mirro` and fell through to the CLI clone path). Regression test added to the smoke flow.
+
+### Added
+
+- OCI image labels (version, revision, created, source) so Unraid's Community Applications can show and track the image version.
+
+### Fixed
+
 - Backup size in logs comes from stat, not du (shfs misreports).
 
 ## [1.0.3] - 2026-11-27
