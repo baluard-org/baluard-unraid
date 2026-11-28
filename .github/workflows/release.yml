@@ -36,6 +36,7 @@ jobs:
             *) echo "::error::version must be semver like 1.0.3 (got: ${{ inputs.version }})"; exit 1 ;;
           esac
       - name: Timestamp for OCI labels
+        id: date
         run: echo "iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - name: Bundled baluard version (from file)
         id: bv
